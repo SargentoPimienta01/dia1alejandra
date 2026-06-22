@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no">
+<title>Sopa de Letras - ¡Cumpleaños!</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+  body {
+    font-family: 'Georgia', serif;
+    background: linear-gradient(135deg, #fce4ec 0%, #fff3e0 50%, #f3e5f5 100%);
+    min-height: 100vh;
+    padding: 20px;
+    color: #4a148c;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  .container { max-width: 500px; margin: 0 auto; }
+  h1 {
+    text-align: center;
+    font-size: 1.8em;
+    margin-bottom: 10px;
+    color: #ad1457;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.1);
+  }
+  .subtitle {
+    text-align: center;
+    font-style: italic;
+    margin-bottom: 20px;
+    color: #6a1b9a;
+    font-size: 0.95em;
+  }
+  .progress {
+    text-align: center;
+    margin-bottom: 15px;
+    font-weight: bold;
+    color: #6a1b9a;
+    font-size: 1.1em;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(15, 1fr);
+    gap: 2px;
+    background: rgba(255,255,255,0.5);
+    padding: 6px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+    margin-bottom: 20px;
+  }
+  .cell {
+    aspect-ratio: 1;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    background: white;
+    border-radius: 4px;
+    font-weight: bold;
+    font-size: clamp(10px, 2.8vw, 14px);
+    color: #4a148c;
+    cursor: pointer;
+    transition: all 0.15s;
+    box-shadow: 0 1px 2px rgba(0,0,0,0.1);
+  }
+  .cell.selecting {
+    background: #ffb74d;
+    color: white;
+    transform: scale(1.08);
+  }
+  .cell.found {
+    background: linear-gradient(135deg, #ec407a, #ab47bc);
+    color: white;
+    animation: pop 0.4s;
+  }
+  @keyframes pop {
+    0% { transform: scale(1); }
+    50% { transform: scale(1.25); }
+    100% { transform: scale(1); }
+  }
+  .clues {
+    background: rgba(255,255,255,0.7);
+    padding: 15px;
+    border-radius: 12px;
+    box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+  }
+  .clues h2 {
+    font-size: 1.2em;
+    margin-bottom: 10px;
+    color: #ad1457;
+  }
+  .clue {
+    padding: 10px;
+    margin-bottom: 8px;
+    background: rgba(255,255,255,0.6);
+    border-radius: 8px;
+    border-left: 4px solid #ab47bc;
+    transition: all 0.3s;
+    font-size: 0.95em;
+    line-height: 1.4;
+  }
+  .clue.found {
+    background: rgba(76, 175, 80, 0.2);
+    border-left-color: #4caf50;
+    text-decoration: line-through;
+    opacity: 0.7;
+  }
+  .modal {
+    display: none;
+    position: fixed;
+    top: 0; left: 0; right: 0; bottom: 0;
+    background: rgba(0,0,0,0.75);
+    z-index: 100;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+  .modal.show { display: flex; }
+  .modal-content {
+    background: linear-gradient(135deg, #fff3e0, #fce4ec);
+    padding: 30px 25px;
+    border-radius: 20px;
+    max-width: 420px;
+    text-align: center;
+    box-shadow: 0 10px 40px rgba(0,0,0,0.3);
+    animation: slideUp 0.5s;
+  }
+  @keyframes slideUp {
+    from { transform: translateY(50px); opacity: 0; }
+    to { transform: translateY(0); opacity: 1; }
+  }
+  .modal h2 {
+    color: #ad1457;
+    margin-bottom: 15px;
+    font-size: 1.6em;
+  }
+  .modal .quote {
+    font-style: italic;
+    font-size: 1.05em;
+    color: #4a148c;
+    margin: 20px 0;
+    padding: 18px;
+    background: rgba(255,255,255,0.7);
+    border-radius: 10px;
+    border-left: 4px solid #ec407a;
+    line-height: 1.5;
+  }
+  .modal .author {
+    font-weight: bold;
+    color: #ad1457;
+    margin-top: 12px;
+    font-style: normal;
+  }
+  .modal button {
+    margin-top: 20px;
+    padding: 12px 30px;
+    background: linear-gradient(135deg, #ec407a, #ab47bc);
+    color: white;
+    border: none;
+    border-radius: 25px;
+    font-size: 1em;
+    cursor: pointer;
+    font-family: inherit;
+    font-weight: bold;
+    box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+  }
+  .modal button:active { transform: scale(0.95); }
+</style>
+</head>
+<body>
+<div class="container">
+  <h1>✈️ Sopa de Letras ✝️</h1>
+  <p class="subtitle">Desliza el dedo sobre las letras para descubrir los destinos sagrados</p>
+  <div class="progress" id="progress">0 / 10 palabras</div>
+  <div class="grid" id="grid"></div>
+  <div class="clues">
+    <h2>📜 Pistas</h2>
+    <div id="clueList"></div>
+  </div>
+</div>
+
+<div class="modal" id="modal">
+  <div class="modal-content">
+    <h2>🎉 ¡Felicidades! 🎉</h2>
+    <p>Ale faltan 7 días para tu cumpleaños, pero no quiero que lleguemos a ese día solo para soplar velas y pedir deseos por inercia. Esta vez llegaremos preparados.</p>
+    <div class="quote">
+      "El presente de las cosas pasadas es la memoria; el presente de las cosas presentes, la atención; el presente de las cosas futuras, la expectativa."
+      <div class="author">— San Agustín</div>
+    </div>
+    <p style="margin-top: 15px; line-height: 1.5;">
+    No eres el centro de tu éxito. Eres el resultado de miles de 'sí' invisibles: de quienes velaron tu sueño, de extraños que te cedieron el paso, de la vida que te perdonó en mil peligros que ni notaste. <br>
+    Hoy, simplemente... <strong>agradece</strong>. <br>
+    <strong>Nos vemos mañana para el siguiente juego 🎂✨</strong>
+    </p>
+    <button onclick="document.getElementById('modal').classList.remove('show')">¡Amén! 🙏</button>
+  </div>
+</div>
+
+<script>
+const GRID_SIZE = 15;
+const gridData = [
+  ['V','A','T','I','R','A','N','O','X','K','M','V','Q','W','Z'],
+  ['B','N','J','H','O','F','D','R','S','A','A','F','G','H','J'],
+  ['S','L','K','J','S','F','A','T','I','T','A','X','C','V','R'],
+  ['A','G','X','C','A','B','N','M','I','Q','W','E','R','S','O'],
+  ['N','U','K','L','R','H','G','C','D','S','A','Z','A','C','M'],
+  ['T','A','U','I','I','P','A','K','E','H','R','N','B','N','E'],
+  ['I','D','W','E','O','N','Y','D','I','O','T','L','R','O','X'],
+  ['R','A','D','F','O','H','R','B','L','I','I','O','Z','N','Q'],
+  ['O','L','A','D','A','U','A','F','A','A','S','A','D','I','W'],
+  ['M','U','W','E','O','S','A','G','S','X','C','V','B','R','E'],
+  ['E','P','T','L','I','T','O','L','M','K','I','J','H','G','R'],
+  ['R','E','U','L','I','C','A','T','E','D','R','A','L','E','Y'],
+  ['I','O','I','M','R','I','A','S','D','F','G','I','H','R','K'],
+  ['A','C','A','N','B','V','C','X','Z','A','S','C','D','E','G'],
+  ['A','E','R','E','G','R','I','N','O','Q','W','A','E','P','T']
+];
+
+const words = [
+  {word: 'VATICANO', row: 0, col: 0, dr: 0, dc: 1, clue: 'Ciudad-estado donde vive el Papa y corazón del mundo católico'},
+  {word: 'SANTIAGO', row: 2, col: 0, dr: 1, dc: 0, clue: 'Ciudad española cuyo Camino atrae a miles de caminantes cada año'},
+  {word: 'FATIMA', row: 2, col: 5, dr: 0, dc: 1, clue: 'Pueblo portugués donde tres pastorcitos vieron a la Virgen en 1917'},
+  {word: 'CATEDRAL', row: 10, col: 0, dr: 0, dc: 1, clue: 'Iglesia principal de una diócesis, donde está la cátedra del obispo'},
+  {word: 'ROSARIO', row: 1, col: 8, dr: 1, dc: 1, clue: 'Oración católica con 5 misterios, y también ciudad argentina'},
+  {word: 'ROMERIA', row: 12, col: 0, dr: 0, dc: 1, clue: 'Peregrinación religiosa a un santuario, muy popular en España y Latinoamérica'},
+  {word: 'LOURDES', row: 11, col: 0, dr: 0, dc: 1, clue: 'Santuario francés famoso por su agua milagrosa en los Pirineos'},
+  {word: 'BASILICA', row: 7, col: 13, dr: 1, dc: 0, clue: 'Iglesia mayor e importante, como la de San Pedro en Roma'},
+  {word: 'GUADALUPE', row: 8, col: 1, dr: 0, dc: 1, clue: 'Basílica mexicana donde se apareció la Virgen de Guadalupe en 1531'},
+  {word: 'PEREGRINO', row: 14, col: 0, dr: 0, dc: 1, clue: 'Quien viaja por motivos de fe, como los que recorren el Camino'},
+];
+
+const grid = document.getElementById('grid');
+const cells = [];
+for (let r = 0; r < GRID_SIZE; r++) {
+  cells[r] = [];
+  for (let c = 0; c < GRID_SIZE; c++) {
+    const cell = document.createElement('div');
+    cell.className = 'cell';
+    cell.textContent = gridData[r][c];
+    cell.dataset.row = r;
+    cell.dataset.col = c;
+    grid.appendChild(cell);
+    cells[r][c] = cell;
+  }
+}
+
+const clueList = document.getElementById('clueList');
+const clueElements = {};
+words.forEach((w, i) => {
+  const div = document.createElement('div');
+  div.className = 'clue';
+  div.id = 'clue-' + i;
+  div.innerHTML = `<strong>${i+1}.</strong> ${w.clue}`;
+  clueList.appendChild(div);
+  clueElements[i] = div;
+});
+
+let selecting = false;
+let selectedCells = [];
+let foundWords = new Set();
+
+function clearSelection() {
+  selectedCells.forEach(({r, c}) => {
+    if (!cells[r][c].classList.contains('found')) {
+      cells[r][c].classList.remove('selecting');
+    }
+  });
+  selectedCells = [];
+}
+
+function addCell(r, c) {
+  if (selectedCells.some(p => p.r === r && p.c === c)) return;
+  if (selectedCells.length === 0) {
+    selectedCells.push({r, c});
+    cells[r][c].classList.add('selecting');
+    return;
+  }
+  const last = selectedCells[selectedCells.length - 1];
+  const dr = r - last.r;
+  const dc = c - last.c;
+  if (Math.abs(dr) > 1 || Math.abs(dc) > 1) return;
+  if (dr === 0 && dc === 0) return;
+  if (selectedCells.length >= 2) {
+    const prev = selectedCells[selectedCells.length - 2];
+    const prevDr = last.r - prev.r;
+    const prevDc = last.c - prev.c;
+    if (prevDr !== dr || prevDc !== dc) return;
+  }
+  selectedCells.push({r, c});
+  cells[r][c].classList.add('selecting');
+}
+
+function checkWord() {
+  if (selectedCells.length < 3) {
+    clearSelection();
+    return;
+  }
+  const selectedLetters = selectedCells.map(p => gridData[p.r][p.c]).join('');
+  const reversed = selectedLetters.split('').reverse().join('');
+  for (let i = 0; i < words.length; i++) {
+    if (foundWords.has(i)) continue;
+    if (selectedLetters === words[i].word || reversed === words[i].word) {
+      foundWords.add(i);
+      selectedCells.forEach(({r, c}) => {
+        cells[r][c].classList.remove('selecting');
+        cells[r][c].classList.add('found');
+      });
+      clueElements[i].classList.add('found');
+      document.getElementById('progress').textContent = `${foundWords.size} / ${words.length} palabras`;
+      selectedCells = [];
+      if (foundWords.size === words.length) {
+        setTimeout(() => {
+          document.getElementById('modal').classList.add('show');
+        }, 800);
+      }
+      return;
+    }
+  }
+  clearSelection();
+}
+
+function getCellFromPoint(x, y) {
+  const el = document.elementFromPoint(x, y);
+  if (el && el.classList.contains('cell')) {
+    return {r: parseInt(el.dataset.row), c: parseInt(el.dataset.col)};
+  }
+  return null;
+}
+
+grid.addEventListener('mousedown', (e) => {
+  const cell = e.target.closest('.cell');
+  if (!cell) return;
+  selecting = true;
+  clearSelection();
+  addCell(parseInt(cell.dataset.row), parseInt(cell.dataset.col));
+  e.preventDefault();
+});
+
+document.addEventListener('mousemove', (e) => {
+  if (!selecting) return;
+  const pos = getCellFromPoint(e.clientX, e.clientY);
+  if (pos) addCell(pos.r, pos.c);
+});
+
+document.addEventListener('mouseup', () => {
+  if (!selecting) return;
+  selecting = false;
+  checkWord();
+});
+
+grid.addEventListener('touchstart', (e) => {
+  const touch = e.touches[0];
+  const pos = getCellFromPoint(touch.clientX, touch.clientY);
+  if (!pos) return;
+  selecting = true;
+  clearSelection();
+  addCell(pos.r, pos.c);
+  e.preventDefault();
+}, {passive: false});
+
+grid.addEventListener('touchmove', (e) => {
+  if (!selecting) return;
+  const touch = e.touches[0];
+  const pos = getCellFromPoint(touch.clientX, touch.clientY);
+  if (pos) addCell(pos.r, pos.c);
+  e.preventDefault();
+}, {passive: false});
+
+grid.addEventListener('touchend', (e) => {
+  if (!selecting) return;
+  selecting = false;
+  checkWord();
+  e.preventDefault();
+});
+</script>
+</body>
+</html>
